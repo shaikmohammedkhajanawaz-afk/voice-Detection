@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Voice Detection System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.95;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.5s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+            font-size: 0.95rem;
+        }
+
+        select, input[type="file"], button {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        select, input[type="file"] {
+            background: #f8f9fa;
+            color: #333;
+            cursor: pointer;
+        }
+
+        select:hover, input[type="file"]:hover {
+            border-color: #667eea;
+        }
+
+        select:focus, input[type="file"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn-detect {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-detect:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-detect:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .spinner {
+            display: none;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .btn-content {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .result-section {
+            margin-top: 30px;
+            display: none;
+            animation: slideUp 0.5s ease-out;
+        }
+
+        .result-section.show {
+            display: block;
+        }
+
+        .result-box {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+            border-left: 5px solid #667eea;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .result-item {
+            margin-bottom: 15px;
+        }
+
+        .result-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .result-label {
+            font-size: 0.85rem;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .result-value {
+            font-size: 1.3rem;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .classification-ai {
+            color: #e74c3c;
+        }
+
+        .classification-human {
+            color: #27ae60;
+        }
+
+        .confidence-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.5s ease;
+        }
+
+        .explanation {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+            margin-top: 15px;
+            line-height: 1.6;
+            color: #555;
+        }
+
+        .error {
+            background: #ffe0e0;
+            border-left: 5px solid #e74c3c;
+            color: #c0392b;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+            animation: slideUp 0.3s ease-out;
+        }
+
+        .language-badge {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            margin-top: 5px;
+        }
+
+        .file-name {
+            font-size: 0.9rem;
+            color: #666;
+            margin-top: 8px;
+        }
+
+        .timestamp {
+            font-size: 0.8rem;
+            color: #999;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 600px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .card {
+                padding: 25px;
+            }
+
+            .result-value {
+                font-size: 1.1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎙️ Voice Detection</h1>
+            <p>Detect AI-Generated or Human Voices in Multiple Languages</p>
+        </div>
+
+        <div class="card">
+            <form id="detectionForm" onsubmit="handleSubmit(event)">
+                <div class="form-group">
+                    <label for="language">Select Language</label>
+                    <select id="language" required>
+                        <option value="english">English</option>
+                        <option value="tamil">Tamil (தமிழ்)</option>
+                        <option value="hindi">Hindi (हिंदी)</option>
+                        <option value="malayalam">Malayalam (മലയാളം)</option>
+                        <option value="telugu">Telugu (తెలుగు)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="audioFile">Upload Audio File (MP3, WAV, or OGG)</label>
+                    <input type="file" id="audioFile" accept="audio/*" required>
+                    <div class="file-name" id="fileName"></div>
+                </div>
+
+                <button type="submit" class="btn-detect" id="detectBtn">
+                    <div class="btn-content">
+                        <div class="spinner" id="spinner"></div>
+                        <span id="btnText">Analyze Voice</span>
+                    </div>
+                </button>
+            </form>
+
+            <div class="error" id="errorBox"></div>
+
+            <div class="result-section" id="resultSection">
+                <div class="result-box">
+                    <div class="result-item">
+                        <div class="result-label">Classification</div>
+                        <div class="result-value" id="classification"></div>
+                        <div class="language-badge" id="languageBadge"></div>
+                    </div>
+
+                    <div class="result-item">
+                        <div class="result-label">Confidence Score</div>
+                        <div class="result-value" id="confidence"></div>
+                        <div class="confidence-bar">
+                            <div class="confidence-fill" id="confidenceFill"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="explanation" id="explanation"></div>
+                <div class="timestamp" id="timestamp"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://127.0.0.1:5000';
+
+        document.getElementById('audioFile').addEventListener('change', function(e) {
+            const fileName = e.target.files[0]?.name || 'No file selected';
+            document.getElementById('fileName').textContent = `Selected: ${fileName}`;
+        });
+
+        async function handleSubmit(event) {
+            event.preventDefault();
+            
+            const file = document.getElementById('audioFile').files[0];
+            const language = document.getElementById('language').value;
+
+            if (!file) {
+                showError('Please upload an audio file');
+                return;
+            }
+
+            // Validate file size (max 50MB)
+            if (file.size > 50 * 1024 * 1024) {
+                showError('File size exceeds 50MB limit');
+                return;
+            }
+
+            await analyzeVoice(file, language);
+        }
+
+        async function analyzeVoice(file, language) {
+            const detectBtn = document.getElementById('detectBtn');
+            const spinner = document.getElementById('spinner');
+            const btnText = document.getElementById('btnText');
+
+            try {
+                // Show loading state
+                detectBtn.disabled = true;
+                spinner.style.display = 'inline-block';
+                btnText.textContent = 'Analyzing...';
+                hideError();
+
+                // Convert file to base64
+                const base64Audio = await fileToBase64(file);
+
+                // Make API request
+                const response = await fetch(`${API_URL}/detect`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        audio: base64Audio,
+                        language: language
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    showError(data.error || 'Failed to analyze audio');
+                    return;
+                }
+
+                // Display results
+                displayResults(data);
+
+            } catch (error) {
+                console.error('Error:', error);
+                showError('Unable to connect to the API. Make sure the backend is running.');
+            } finally {
+                // Restore button state
+                detectBtn.disabled = false;
+                spinner.style.display = 'none';
+                btnText.textContent = 'Analyze Voice';
+            }
+        }
+
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const base64 = reader.result.split(',')[1];
+                    resolve(base64);
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function displayResults(data) {
+            const classification = data.classification;
+            const confidence = data.confidence_score;
+            const language = data.language;
+
+            // Update classification
+            const classificationEl = document.getElementById('classification');
+            classificationEl.textContent = classification;
+            classificationEl.className = `result-value classification-${classification.toLowerCase().replace('-', '-')}`;
+            if (classification === 'AI-Generated') {
+                classificationEl.className = 'result-value classification-ai';
+            } else {
+                classificationEl.className = 'result-value classification-human';
+            }
+
+            // Update language badge
+            document.getElementById('languageBadge').textContent = language;
+
+            // Update confidence
+            document.getElementById('confidence').textContent = `${(confidence * 100).toFixed(2)}%`;
+            document.getElementById('confidenceFill').style.width = `${confidence * 100}%`;
+
+            // Update explanation
+            document.getElementById('explanation').textContent = data.explanation;
+
+            // Update timestamp
+            const date = new Date(data.timestamp);
+            document.getElementById('timestamp').textContent = `Analyzed at: ${date.toLocaleString()}`;
+
+            // Show results
+            document.getElementById('resultSection').classList.add('show');
+        }
+
+        function showError(message) {
+            const errorBox = document.getElementById('errorBox');
+            errorBox.textContent = message;
+            errorBox.classList.add('show');
+        }
+
+        function hideError() {
+            document.getElementById('errorBox').classList.remove('show');
+        }
+
+        // Check API health on page load
+        async function checkAPI() {
+            try {
+                const response = await fetch(`${API_URL}/health`);
+                if (!response.ok) {
+                    console.warn('API health check failed');
+                }
+            } catch (error) {
+                console.warn('API not available. Make sure the backend is running on http://127.0.0.1:5000');
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', checkAPI);
+    </script>
+</body>
+</html>
